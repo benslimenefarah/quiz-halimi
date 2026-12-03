@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz — Gisèle Halimi</title>
+<style>
+  :root { --navy:#1B1B2F; --red:#C8102E; --bg:#F7EEF0; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--navy);
+         display:flex; flex-direction:column; min-height:100dvh; }
+  .wrap { flex:1; display:flex; flex-direction:column; width:100%; max-width:640px; margin:0 auto; padding:16px; }
+  .screen { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:18px; }
+  .tag { color:var(--red); font-weight:700; letter-spacing:.18em; font-size:13px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size:34px; line-height:1.15; }
+  h2 { font-family: Georgia, "Times New Roman", serif; font-size:22px; line-height:1.3; text-align:center; margin:14px 0 18px; }
+  input { width:100%; max-width:320px; font-size:20px; padding:14px; border:2px solid var(--navy); border-radius:10px; text-align:center; }
+  .btn { background:var(--navy); color:#fff; border:0; border-radius:10px; font-size:20px; font-weight:700; padding:16px 36px; cursor:pointer; }
+  .btn:disabled { opacity:.4; }
+  .top { display:flex; justify-content:space-between; align-items:center; }
+  .score { font-weight:700; font-size:15px; }
+  .bar { height:8px; background:#e3d3d7; border-radius:4px; overflow:hidden; margin-top:10px; }
+  .bar i { display:block; height:100%; background:var(--red); width:100%; transition:width .1s linear; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; flex:1; max-height:420px; }
+  .ans { border:0; border-radius:12px; color:#fff; font-size:17px; font-weight:700; padding:12px; min-height:110px;
+         display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; cursor:pointer;
+         box-shadow:0 4px 0 rgba(0,0,0,.2); transition:opacity .25s, transform .25s; }
+  .ans svg { width:30px; height:30px; }
+  .c0 { background:#E21B3C; } .c1 { background:#1368CE; } .c2 { background:#D89E00; } .c3 { background:#26890C; }
+  .ans.off { opacity:.25; } .ans.ok { outline:4px solid var(--navy); transform:scale(1.03); }
+  .ans:disabled { cursor:default; }
+  .result { margin-top:14px; padding:14px; border-radius:12px; text-align:center; color:#fff; font-weight:700; font-size:18px; }
+  .result.good { background:#26890C; } .result.bad { background:var(--red); }
+  .fact { margin-top:12px; font-size:15px; text-align:center; line-height:1.45; }
+  .fact b { color:var(--red); }
+  .next { margin-top:16px; align-self:center; }
+  .big { font-size:64px; font-weight:800; color:var(--red); font-family: Georgia, serif; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="start" class="screen">
+    <div class="tag">DOSSIER HALIMI · QUIZ</div>
+    <h1>Quiz<br>Gisèle Halimi</h1>
+    <p>8 questions · 20 secondes chacune.<br>Plus tu réponds vite, plus tu gagnes de points !</p>
+    <input id="name" maxlength="16" placeholder="Ton pseudo" autocomplete="off">
+    <button class="btn" id="go">C'est parti !</button>
+  </section>
+
+  <section id="quiz" class="hidden" style="flex:1;display:flex;flex-direction:column">
+    <div class="top"><div class="tag" id="num"></div><div class="score" id="sc">0 pts</div></div>
+    <div class="bar"><i id="bar"></i></div>
+    <h2 id="q"></h2>
+    <div class="grid" id="grid"></div>
+    <div id="after" class="hidden">
+      <div class="result" id="res"></div>
+      <div class="fact" id="fact"></div>
+    </div>
+    <button class="btn next hidden" id="next">Suivant →</button>
+  </section>
+
+  <section id="end" class="screen hidden">
+    <div class="tag">DOSSIER COMPLET</div>
+    <h1 id="who"></h1>
+    <div class="big" id="final"></div>
+    <p id="good"></p>
+    <p style="font-family:Georgia,serif;font-style:italic">« Ne vous résignez jamais. »<br>— Gisèle Halimi</p>
+    <p style="font-size:14px;opacity:.7">Lève la main et montre ton score !</p>
+  </section>
+
+</div>
+<script>
+const Q = [
+  { q:"Quel était son vrai prénom à la naissance ?", a:["Gisela","Leïla","Zeiza","Zohra"], ok:2,
+    f:"À la naissance, elle s'appelle Zeiza Taïeb. « Halimi », c'est le nom de son premier mari." },
+  { q:"À 13 ans, elle fait une grève de la faim pour…", a:["Avoir un vélo","Changer d'école","Adopter un chien","Ne plus faire le lit de son frère"], ok:3,
+    f:"Au bout de trois jours, ses parents cèdent : sa première victoire !" },
+  { q:"Quelle militante algérienne a-t-elle défendue en 1960 ?", a:["Assia Djebar","Djamila Boupacha","Hassiba Ben Bouali","Louisa Hanoune"], ok:1,
+    f:"Simone de Beauvoir et Picasso ont soutenu sa défense." },
+  { q:"Le « Manifeste des 343 » (1971), c'est…", a:["343 femmes qui disent « j'ai avorté »","343 avocats en grève","343 nouvelles lois","343 députées élues"], ok:0,
+    f:"Elles risquaient la prison. Gisèle Halimi a signé, puis créé « Choisir » pour les défendre." },
+  { q:"Au procès de Bobigny (1972), Marie-Claire, 16 ans, est…", a:["Condamnée à la prison","Pas punie","Condamnée à une amende","Expulsée de son lycée"], ok:1,
+    f:"Toute la France en parle… et en 1975, la loi Veil autorise l'avortement." },
+  { q:"Après le procès d'Aix (1978), la loi de 1980…", a:["Abolit la peine de mort","Crée un ministère des Femmes","Dit que le viol est un crime","Interdit la robe d'avocat"], ok:2,
+    f:"La peine de mort est abolie en 1981 : autre combat, autre avocat, Robert Badinter." },
+  { q:"Quel livre de 2009 est devenu sa devise ?", a:["« Liberté chérie »","« Tous égaux »","« Je me suis fait avorter »","« Ne vous résignez jamais »"], ok:3,
+    f:"« Je me suis fait avorter », c'est la phrase du Manifeste des 343, pas un livre !" },
+  { q:"En 2023, où la France lui a-t-elle rendu hommage ?", a:["Au Panthéon","Au Palais de justice de Paris","À l'Élysée","À Tunis"], ok:1,
+    f:"Le 8 mars 2023, Journée internationale des droits des femmes, avec un discours d'Emmanuel Macron." },
+];
+const SHAPES = [
+  '<svg viewBox="0 0 10 10"><polygon points="5,1 9.5,9 0.5,9" fill="#fff"/></svg>',
+  '<svg viewBox="0 0 10 10"><polygon points="5,0.5 9.5,5 5,9.5 0.5,5" fill="#fff"/></svg>',
+  '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.3" fill="#fff"/></svg>',
+  '<svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="#fff"/></svg>',
+];
+const TIME = 20000;
+let i = 0, score = 0, good = 0, t0 = 0, tick = null, done = false;
+const $ = id => document.getElementById(id);
+const show = id => ["start","quiz","end"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+
+$("go").onclick = () => { show("quiz"); ask(); };
+$("name").addEventListener("keydown", e => { if (e.key === "Enter") $("go").click(); });
+$("next").onclick = () => { i++; i < Q.length ? ask() : finish(); };
+
+function ask(){
+  const it = Q[i]; done = false;
+  $("num").textContent = "QUESTION " + (i+1) + " / " + Q.length;
+  $("q").textContent = it.q;
+  $("grid").innerHTML = "";
+  it.a.forEach((txt, k) => {
+    const b = document.createElement("button");
+    b.className = "ans c" + k;
+    b.innerHTML = SHAPES[k];
+    const s = document.createElement("span"); s.textContent = txt; b.appendChild(s);
+    b.onclick = () => answer(k);
+    $("grid").appendChild(b);
+  });
+  $("after").classList.add("hidden"); $("next").classList.add("hidden");
+  t0 = Date.now(); $("bar").style.width = "100%";
+  clearInterval(tick);
+  tick = setInterval(() => {
+    const left = Math.max(0, TIME - (Date.now() - t0));
+    $("bar").style.width = (100 * left / TIME) + "%";
+    if (left <= 0) answer(-1);
+  }, 100);
+}
+
+function answer(k){
+  if (done) return; done = true; clearInterval(tick);
+  const it = Q[i], right = k === it.ok;
+  let pts = 0;
+  if (right) { pts = Math.round(1000 * (1 - (Date.now() - t0) / TIME / 2)); score += pts; good++; }
+  [...$("grid").children].forEach((b, j) => { b.disabled = true; b.classList.add(j === it.ok ? "ok" : "off"); });
+  $("sc").textContent = score + " pts";
+  $("res").className = "result " + (right ? "good" : "bad");
+  $("res").textContent = right ? "Bonne réponse ! +" + pts : (k < 0 ? "Temps écoulé !" : "Raté !");
+  $("fact").innerHTML = "<b>Le saviez-vous ?</b> ";
+  $("fact").appendChild(document.createTextNode(it.f));
+  $("after").classList.remove("hidden");
+  $("next").textContent = i < Q.length - 1 ? "Suivant →" : "Voir mon score";
+  $("next").classList.remove("hidden");
+}
+
+function finish(){
+  show("end");
+  $("who").textContent = "Bravo " + ($("name").value.trim() || "!");
+  $("final").textContent = score + " pts";
+  $("good").textContent = good + " bonne" + (good > 1 ? "s" : "") + " réponse" + (good > 1 ? "s" : "") + " sur " + Q.length;
+}
+</script>
+</body>
+</html>
