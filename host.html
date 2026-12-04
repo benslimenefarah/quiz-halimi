@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Halimi — Écran animateur</title>
+<style>
+  :root { --navy:#1B1B2F; --red:#C8102E; --bg:#F7EEF0; --gold:#E8B008; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Segoe UI", Calibri, Arial, sans-serif; background:var(--bg); color:var(--navy);
+         height:100vh; overflow:hidden; display:flex; flex-direction:column; user-select:none; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:2vh 3vw; min-height:12vh; }
+  .tag { color:var(--red); font-weight:700; letter-spacing:.2em; font-size:2.2vh; }
+  .status { font-size:1.6vh; opacity:.55; }
+  .timer { width:11vh; height:11vh; border-radius:50%; background:var(--navy); color:#fff; display:flex;
+           align-items:center; justify-content:center; font-size:5vh; font-weight:700; }
+  .timer.low { background:var(--red); }
+  .count { text-align:center; font-size:2.2vh; font-weight:600; }
+  .count b { font-size:4.5vh; display:block; }
+  main { flex:1; display:flex; flex-direction:column; padding:0 3vw 3vh; min-height:0; }
+  .serif { font-family:Cambria, Georgia, serif; }
+  h1 { font-family:Cambria, Georgia, serif; font-size:5.4vh; text-align:center; margin:1vh 0 3vh; line-height:1.2; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:2vh; flex:1; max-height:44vh; }
+  .ans { position:relative; border-radius:1.2vh; color:#fff; display:flex; align-items:center; gap:2vw; padding:0 2vw;
+         font-size:3.5vh; font-weight:600; box-shadow:0 .5vh 0 rgba(0,0,0,.18); transition:opacity .3s; overflow:hidden; }
+  .ans svg { width:5.5vh; height:5.5vh; flex:none; }
+  .ans .n { margin-left:auto; font-size:4vh; font-weight:800; }
+  .c0 { background:#E21B3C; } .c1 { background:#1368CE; } .c2 { background:#D89E00; } .c3 { background:#26890C; }
+  .ans.off { opacity:.25; } .ans.ok { outline:.6vh solid var(--navy); }
+  .fact { margin-top:2.5vh; font-size:2.8vh; text-align:center; min-height:4vh; }
+  .fact b { color:var(--red); }
+  .center { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2.5vh; text-align:center; }
+  .lobby { flex:1; display:grid; grid-template-columns:auto 1fr; gap:4vw; align-items:center; padding:0 3vw 3vh; }
+  .qr { background:#fff; border-radius:2vh; padding:2.5vh; text-align:center; box-shadow:0 1vh 3vh rgba(0,0,0,.08); }
+  .qr img { width:46vh; height:46vh; image-rendering:pixelated; display:block; }
+  .qr p { font-size:2.2vh; margin-top:1.5vh; font-weight:600; }
+  .chips { display:flex; flex-wrap:wrap; gap:1vh; max-height:48vh; overflow:hidden; align-content:flex-start; }
+  .chip { background:var(--navy); color:#fff; border-radius:3vh; padding:.9vh 2vh; font-size:2.4vh; font-weight:600; animation:pop .3s; }
+  @keyframes pop { from { transform:scale(.5); opacity:0; } }
+  .btn { background:var(--red); color:#fff; border:0; border-radius:1.2vh; font-size:3vh; font-weight:700;
+         padding:2vh 5vh; cursor:pointer; box-shadow:0 .5vh 0 rgba(0,0,0,.2); }
+  .btn.ghost { background:transparent; color:var(--navy); box-shadow:none; font-size:2vh; text-decoration:underline; padding:1vh; }
+  .board { width:min(900px,80vw); display:flex; flex-direction:column; gap:1.4vh; }
+  .row { display:flex; align-items:center; gap:2vw; background:#fff; border-radius:1.2vh; padding:1.6vh 2.5vw;
+         font-size:3.2vh; font-weight:700; box-shadow:0 .4vh 1.2vh rgba(0,0,0,.06); }
+  .row .r { width:5vh; color:var(--red); }
+  .row .nm { flex:1; text-align:left; }
+  .row .pt { font-variant-numeric:tabular-nums; }
+  .row.first { background:var(--navy); color:#fff; } .row.first .r { color:var(--gold); }
+  .podium { display:flex; align-items:flex-end; justify-content:center; gap:2vw; height:46vh; }
+  .step { width:22vw; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+  .step .who { font-size:3.4vh; font-weight:800; margin-bottom:1vh; text-align:center; word-break:break-word; }
+  .step .pts { font-size:2.4vh; margin-bottom:1vh; }
+  .step .blk { width:100%; border-radius:1.2vh 1.2vh 0 0; color:#fff; font-family:Cambria, Georgia, serif;
+               font-size:8vh; font-weight:700; display:flex; justify-content:center; padding-top:2vh; }
+  .hidden { display:none !important; }
+  footer { position:fixed; bottom:1vh; right:2vw; font-size:1.6vh; opacity:.45; }
+</style>
+</head>
+<body>
+<header>
+  <div><div class="tag" id="tag">QUIZ GISÈLE HALIMI</div><div class="status" id="status">connexion…</div></div>
+  <div id="hdrRight"></div>
+</header>
+
+<section id="vLobby" class="lobby">
+  <div class="qr"><img src="qr.png" alt="QR code"><p>benslimenefarah.github.io/quiz-halimi</p></div>
+  <div style="display:flex;flex-direction:column;gap:3vh">
+    <div class="serif" style="font-size:7vh;font-weight:700;line-height:1.1">Scannez<br>pour jouer !</div>
+    <div style="font-size:3vh"><b id="nPlayers">0</b> joueur(s) connecté(s)</div>
+    <div class="chips" id="chips"></div>
+    <div><button class="btn" id="startBtn">Lancer le quiz ▶</button></div>
+  </div>
+</section>
+
+<main id="vQuestion" class="hidden">
+  <h1 id="qText"></h1>
+  <div class="grid" id="grid"></div>
+  <div class="fact" id="fact"></div>
+</main>
+
+<section id="vBoard" class="center hidden">
+  <div class="serif" style="font-size:6vh;font-weight:700">Classement</div>
+  <div class="board" id="board"></div>
+</section>
+
+<section id="vEnd" class="center hidden">
+  <div class="serif" style="font-size:6vh;font-weight:700">Le podium</div>
+  <div class="podium" id="podium"></div>
+  <p class="serif" style="font-size:2.8vh;font-style:italic">« Ne vous résignez jamais. » — Gisèle Halimi</p>
+</section>
+
+<footer id="help">Espace / → : suivant · F : plein écran</footer>
+
+<script src="mqtt.min.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+const sid = Math.random().toString(36).slice(2, 8);   // new game session each time this page loads
+let client = null;
+let phase = "lobby", qi = -1, qStart = 0, tick = null;
+const players = {};      // id -> name
+const scores = {};       // id -> {s, p, ok}
+let answers = {};        // id -> choice for the current question
+
+function publishState() {
+  if (!client) return;
+  const st = { sid, phase, q: qi, total: Q.length, players };
+  if (phase === "question") st.left = Math.max(0, TIME - (Date.now() - qStart) / 1000);
+  if (phase !== "lobby" && phase !== "question") st.scores = scores;
+  client.publish(T.state, JSON.stringify(st), { qos: 1, retain: true });
+}
+
+connectBroker(c => {
+  const first = !client; client = c;
+  c.subscribe([T.join, T.answer], { qos: 1 });
+  if (first) c.on("message", onMessage);
+  publishState();
+}, s => $("status").textContent = s);
+
+function onMessage(topic, buf) {
+  let m; try { m = JSON.parse(buf.toString()); } catch { return; }
+  if (!m || typeof m.id !== "string" || m.id.length > 40) return;
+  if (topic === T.join) {
+    const name = String(m.name || "").trim().slice(0, 16) || "Joueur";
+    const isNew = !(m.id in players);
+    players[m.id] = name;
+    if (!scores[m.id]) scores[m.id] = { s: 0, p: 0, ok: false };
+    if (isNew) { renderLobby(); publishState(); }
+    else publishState();   // let a reconnecting phone catch up
+  } else if (topic === T.answer) {
+    if (phase !== "question" || m.sid !== sid || m.q !== qi) return;
+    if (!(m.id in players) || m.id in answers) return;
+    const ch = m.c | 0; if (ch < 0 || ch > 3) return;
+    const t = (Date.now() - qStart) / 1000;
+    answers[m.id] = ch;
+    const right = ch === Q[qi].ok;
+    scores[m.id].ok = right;
+    scores[m.id].p = right ? Math.round(1000 * (1 - Math.min(t, TIME) / TIME / 2)) : 0;
+    renderCount();
+    if (Object.keys(answers).length >= Object.keys(players).length) reveal();
+  }
+}
+
+function show(v) { ["vLobby","vQuestion","vBoard","vEnd"].forEach(x => $(x).classList.toggle("hidden", x !== v)); }
+
+function renderLobby() {
+  const ids = Object.keys(players);
+  $("nPlayers").textContent = ids.length;
+  $("chips").innerHTML = ids.map(id => `<span class="chip">${esc(players[id])}</span>`).join("");
+}
+
+function renderCount() {
+  const el = $("ansCount"); if (el) el.textContent = Object.keys(answers).length;
+}
+
+function ask() {
+  qi++; phase = "question"; answers = {}; qStart = Date.now();
+  Object.values(scores).forEach(v => { v.p = 0; v.ok = false; });
+  const it = Q[qi];
+  show("vQuestion");
+  $("tag").textContent = "QUESTION " + (qi + 1) + " / " + Q.length;
+  $("hdrRight").innerHTML = `<div style="display:flex;gap:3vw;align-items:center">
+     <div class="count"><b id="ansCount">0</b>réponses</div><div class="timer" id="timer">${TIME}</div></div>`;
+  $("qText").textContent = it.q;
+  $("grid").innerHTML = it.a.map((t, k) => `<div class="ans c${k}">${SHAPES[k]}<span>${esc(t)}</span><span class="n"></span></div>`).join("");
+  $("fact").innerHTML = "";
+  publishState();
+  clearInterval(tick);
+  tick = setInterval(() => {
+    const left = Math.ceil(TIME - (Date.now() - qStart) / 1000);
+    const tm = $("timer"); if (!tm) return;
+    tm.textContent = Math.max(left, 0); tm.classList.toggle("low", left <= 5);
+    if (left <= 0) reveal();
+  }, 250);
+}
+
+function reveal() {
+  if (phase !== "question") return;
+  clearInterval(tick); phase = "reveal";
+  const it = Q[qi];
+  Object.keys(scores).forEach(id => { scores[id].s += scores[id].p; });
+  const counts = [0, 0, 0, 0]; Object.values(answers).forEach(c => counts[c]++);
+  [...$("grid").children].forEach((el, k) => {
+    el.classList.add(k === it.ok ? "ok" : "off");
+    el.querySelector(".n").textContent = counts[k] + (k === it.ok ? " ✔" : "");
+  });
+  $("hdrRight").innerHTML = "";
+  $("fact").innerHTML = "<b>Le saviez-vous ?</b> " + esc(it.f);
+  publishState();
+}
+
+function sorted() {
+  return Object.keys(players).map(id => ({ id, n: players[id], s: scores[id].s }))
+    .sort((a, b) => b.s - a.s);
+}
+
+function board() {
+  phase = "board"; show("vBoard");
+  $("tag").textContent = "APRÈS LA QUESTION " + (qi + 1) + " / " + Q.length;
+  $("board").innerHTML = sorted().slice(0, 5).map((p, i) =>
+    `<div class="row ${i === 0 ? "first" : ""}"><span class="r">${i + 1}</span><span class="nm">${esc(p.n)}</span><span class="pt">${p.s}</span></div>`).join("")
+    || "<p>Personne n'a encore joué.</p>";
+  publishState();
+}
+
+function end() {
+  clearInterval(tick); phase = "end"; show("vEnd");
+  $("tag").textContent = "RÉSULTATS FINAUX"; $("hdrRight").innerHTML = "";
+  const top = sorted();
+  const order = [1, 0, 2], h = ["26vh", "34vh", "20vh"], col = ["#E8B008", "#8A8FA3", "#B5703A"];
+  $("podium").innerHTML = order.map(i => top[i] ? `<div class="step">
+      <div class="who">${esc(top[i].n)}</div><div class="pts">${top[i].s} pts</div>
+      <div class="blk" style="height:${h[order.indexOf(i)]};background:${col[i]}">${i + 1}</div></div>` : "").join("");
+  publishState();
+}
+
+function next() {
+  if (phase === "lobby") ask();
+  else if (phase === "question") reveal();
+  else if (phase === "reveal") board();
+  else if (phase === "board") (qi + 1 < Q.length ? ask() : end());
+}
+
+$("startBtn").onclick = e => { e.stopPropagation(); next(); };
+document.addEventListener("keydown", e => {
+  if ([" ", "ArrowRight", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); next(); }
+  if (e.key === "f" || e.key === "F") document.documentElement.requestFullscreen?.();
+  if (e.key === "Escape" && phase !== "end" && phase !== "lobby" && confirm("Terminer le quiz maintenant ?")) end();
+});
+document.addEventListener("click", e => { if (phase !== "lobby" && phase !== "end") next(); });
+renderLobby();
+</script>
+</body>
+</html>
